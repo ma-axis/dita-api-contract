@@ -4,6 +4,23 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.0.0] - 2026-12-07
+
+**Major (F2c): o Dita passa a usar a conta Maaxis (login único).** Mudança incompatível para `dita_web` e `dita_mobile`.
+- **Removido:** `/api/v1/auth/*` (sessões e senhas), `PATCH /account/password`, `POST /account/accept_terms`,
+  `POST /account/revoke_sessions`, `PATCH/DELETE /account`. Sessão, senha, termos e exclusão de conta agora ficam no portal da conta Maaxis.
+- **Segurança:** `bearer_auth` passa a ser o *access token* da conta Maaxis (JWT do Core, `aud = urn:maaxis:api:dita`).
+  Todas as rotas que agem numa empresa aceitam o cabeçalho `X-Org-Id` (id da organização no Core); com mais de uma empresa e sem o cabeçalho a resposta é `400 ORG_REQUIRED`.
+- **Novas rotas:** `GET /me`; `POST /organizations`; `POST /organizations/{core_org_id}/activate`; equipe (`GET /companies/{id}/team`,
+  `POST …/team/invitations`, `DELETE …/team/{core_user_id}`); IA própria do cliente (`GET /companies/{id}/ai_settings`,
+  `PUT/DELETE …/ai_settings/credential`, `POST …/ai_settings/credential/test`).
+- **Erros:** `UNAUTHENTICATED`, `ACCOUNT_DISABLED`, `NOT_A_MEMBER`, `FORBIDDEN`, `PLAN_LIMIT` (`feature`, `limit?`, `current?`), `APP_NOT_ACTIVE`,
+  `ORG_SUSPENDED`, `ORG_REQUIRED`, `USE_PORTAL`, `MAAXIS_UNAVAILABLE`.
+- **`Company`:** ganha `core_org_id`, `org_status`, `app_active`, `plan` e `plan_features`; perde `active` e `plan_id`.
+- **Guia de migração:** troque o login local pelo fluxo OIDC (PKCE) da conta Maaxis (`src/auth/maaxis.ts`, padrão do `rasttro-web`);
+  envie `Authorization: Bearer` e `X-Org-Id` em todas as chamadas de empresa; trate `PLAN_LIMIT` ("Disponível com o Suporte Axis") e `APP_NOT_ACTIVE` ("Ativar").
+- Conferido a partir do `swagger.yaml` do `dita_core` (rswag, 0 falhas).
+
 ## [0.20.0] - 2026-11-05
 
 Minor: atendimento em trilhos, orçamento, cobrança recorrente e lembretes (ver `PLANO_TRILHOS_E_SERVICOS.md`).
