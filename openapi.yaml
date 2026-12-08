@@ -893,6 +893,26 @@ paths:
                       - created_at
                       - updated_at
                       - installments
+                  notes:
+                    type: array
+                    description: 'Anotações da ficha (mais novas primeiro, até 50).
+                      Vêm de integrações, ex.: source "mostra-ai-appointment"'
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        body:
+                          type: string
+                        source:
+                          type: string
+                          nullable: true
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - body
+                      - created_at
                 required:
                 - id
                 - name
@@ -901,6 +921,7 @@ paths:
                 - last_contact_at
                 - conversations
                 - orders
+                - notes
         '422':
           description: etiquetas demais
           content:
@@ -1164,6 +1185,26 @@ paths:
                       - created_at
                       - updated_at
                       - installments
+                  notes:
+                    type: array
+                    description: 'Anotações da ficha (mais novas primeiro, até 50).
+                      Vêm de integrações, ex.: source "mostra-ai-appointment"'
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        body:
+                          type: string
+                        source:
+                          type: string
+                          nullable: true
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - body
+                      - created_at
                 required:
                 - id
                 - name
@@ -1172,6 +1213,7 @@ paths:
                 - last_contact_at
                 - conversations
                 - orders
+                - notes
         '404':
           description: cliente de outra empresa não é encontrado
           content:
@@ -1407,6 +1449,26 @@ paths:
                       - created_at
                       - updated_at
                       - installments
+                  notes:
+                    type: array
+                    description: 'Anotações da ficha (mais novas primeiro, até 50).
+                      Vêm de integrações, ex.: source "mostra-ai-appointment"'
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        body:
+                          type: string
+                        source:
+                          type: string
+                          nullable: true
+                        created_at:
+                          type: string
+                      required:
+                      - id
+                      - body
+                      - created_at
                 required:
                 - id
                 - name
@@ -1415,6 +1477,7 @@ paths:
                 - last_contact_at
                 - conversations
                 - orders
+                - notes
       requestBody:
         content:
           application/json:

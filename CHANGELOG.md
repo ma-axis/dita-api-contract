@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.2.1] - 2026-12-08
+
+Patch: o schema de `GET /companies/{id}/customers/{id}` passa a declarar `notes[] { id, body, source, created_at }` (já documentado na 1.2.0, mas ausente do `openapi.yaml`).
+`dita_web` e `dita_mobile` podem trocar o `CustomerNoteDTO` escrito à mão pelo tipo gerado.
+
 ## [1.2.0] - 2026-12-08
 
 Minor (F4): integrações cruzadas com MostraAi e Profyla. Aditivo; todas as rotas novas são de leitura e o atendente também lê.
