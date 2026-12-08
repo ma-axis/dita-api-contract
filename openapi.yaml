@@ -510,6 +510,102 @@ paths:
       responses:
         '204':
           description: sucesso
+  "/api/v1/companies/{company_id}/customers/{customer_id}/external_appointments":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: customer_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: agendamentos do cliente vindos do MostraAi
+      tags:
+      - Customers
+      description: Projeção de mostra-ai.appointment.updated para a ficha do cliente.
+        Só leitura; atendente também lê.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 'cliente sem agendamentos: lista vazia'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    external_id:
+                      type: string
+                      description: Id do agendamento no MostraAi
+                    status:
+                      type: string
+                      enum:
+                      - PENDING
+                      - CONFIRMED
+                      - REJECTED
+                      - CANCELED
+                      - COMPLETED
+                    is_estimate_request:
+                      type: boolean
+                    starts_at:
+                      type: string
+                      nullable: true
+                    ends_at:
+                      type: string
+                      nullable: true
+                    location_name:
+                      type: string
+                      nullable: true
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          core_product_id:
+                            type: string
+                            nullable: true
+                          name:
+                            type: string
+                          price_cents:
+                            type: integer
+                            nullable: true
+                          duration_minutes:
+                            type: integer
+                            nullable: true
+                    customer_notes:
+                      type: string
+                      nullable: true
+                    created_at:
+                      type: string
+                    updated_at:
+                      type: string
+                  required:
+                  - id
+                  - external_id
+                  - status
+                  - is_estimate_request
+                  - starts_at
+                  - location_name
+                  - items
+        '404':
+          description: cliente de outra empresa
   "/api/v1/companies/{company_id}/customers":
     parameters:
     - name: company_id
@@ -1333,6 +1429,373 @@ paths:
                   type: string
                 document:
                   type: string
+  "/api/v1/companies/{company_id}/external_sales":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: vendas no balcão do MostraAi (só comandas fechadas), paginadas
+      tags:
+      - ExternalSales
+      description: 'Projeção das comandas fechadas do MostraAi. Comanda reaberta (OPEN)
+        não aparece nem conta. Atendente também lê. Nunca se mistura com os pedidos
+        do Dita: é uma lista própria, identificada por `source`.'
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        description: Início do período (AAAA-MM-DD), pela data de fechamento
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        description: Fim do período (AAAA-MM-DD), inclusive
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: Só CLOSED é aceito (padrão); outro valor devolve 422
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Página (1 em diante)
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: Itens por página (padrão 25, máximo 100)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: 'sem nenhuma venda do MostraAi: lista vazia e totais zerados'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        source:
+                          type: string
+                          description: Origem da venda ("mostra-ai")
+                        external_id:
+                          type: string
+                          description: Id da comanda no MostraAi
+                        status:
+                          type: string
+                          enum:
+                          - CLOSED
+                        opened_at:
+                          type: string
+                          nullable: true
+                        closed_at:
+                          type: string
+                          nullable: true
+                        table_name:
+                          type: string
+                          nullable: true
+                        responsible_name:
+                          type: string
+                          nullable: true
+                        gross_total_cents:
+                          type: integer
+                        discount_total_cents:
+                          type: integer
+                        service_fee_cents:
+                          type: integer
+                        total_cents:
+                          type: integer
+                        items_count:
+                          type: integer
+                        items:
+                          type: array
+                          description: Só no detalhe
+                          items:
+                            type: object
+                            properties:
+                              core_product_id:
+                                type: string
+                                nullable: true
+                              name:
+                                type: string
+                              quantity:
+                                type: number
+                              unit_price_cents:
+                                type: integer
+                              total_cents:
+                                type: integer
+                      required:
+                      - id
+                      - source
+                      - external_id
+                      - status
+                      - closed_at
+                      - table_name
+                      - responsible_name
+                      - gross_total_cents
+                      - discount_total_cents
+                      - service_fee_cents
+                      - total_cents
+                      - items_count
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+                  total_count:
+                    type: integer
+                  total_pages:
+                    type: integer
+                  totals:
+                    type: object
+                    description: Quantidade e soma (centavos) de TODAS as vendas do
+                      filtro, não só da página
+                    properties:
+                      count:
+                        type: integer
+                      total_cents:
+                        type: integer
+                    required:
+                    - count
+                    - total_cents
+                required:
+                - items
+                - page
+                - per_page
+                - total_count
+                - total_pages
+                - totals
+        '422':
+          description: status diferente de CLOSED ou período inválido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+  "/api/v1/companies/{company_id}/external_sales/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: detalhe da venda, com os itens da comanda
+      tags:
+      - ExternalSales
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: a venda com os itens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  source:
+                    type: string
+                    description: Origem da venda ("mostra-ai")
+                  external_id:
+                    type: string
+                    description: Id da comanda no MostraAi
+                  status:
+                    type: string
+                    enum:
+                    - CLOSED
+                  opened_at:
+                    type: string
+                    nullable: true
+                  closed_at:
+                    type: string
+                    nullable: true
+                  table_name:
+                    type: string
+                    nullable: true
+                  responsible_name:
+                    type: string
+                    nullable: true
+                  gross_total_cents:
+                    type: integer
+                  discount_total_cents:
+                    type: integer
+                  service_fee_cents:
+                    type: integer
+                  total_cents:
+                    type: integer
+                  items_count:
+                    type: integer
+                  items:
+                    type: array
+                    description: Só no detalhe
+                    items:
+                      type: object
+                      properties:
+                        core_product_id:
+                          type: string
+                          nullable: true
+                        name:
+                          type: string
+                        quantity:
+                          type: number
+                        unit_price_cents:
+                          type: integer
+                        total_cents:
+                          type: integer
+                required:
+                - id
+                - source
+                - external_id
+                - status
+                - closed_at
+                - table_name
+                - responsible_name
+                - gross_total_cents
+                - discount_total_cents
+                - service_fee_cents
+                - total_cents
+                - items_count
+        '404':
+          description: comanda reaberta (OPEN) ou de outra empresa não existe para
+            a API
+  "/api/v1/companies/{company_id}/job_openings":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: vagas do Profyla (por padrão, só as abertas e não vencidas)
+      tags:
+      - JobOpenings
+      description: Projeção das vagas do Profyla. Só leitura; atendente também lê.
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: 'OPEN ou CLOSED: filtra pelo status gravado'
+        schema:
+          type: string
+      - name: include_closed
+        in: query
+        required: false
+        description: true = todas (fechadas e vencidas também)
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: status=CLOSED lista as fechadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    external_id:
+                      type: string
+                      description: Id do processo seletivo no Profyla (texto)
+                    title:
+                      type: string
+                    status:
+                      type: string
+                      enum:
+                      - OPEN
+                      - CLOSED
+                    open:
+                      type: boolean
+                      description: Aberta e não vencida agora
+                    location:
+                      type: string
+                      nullable: true
+                    modality:
+                      type: string
+                      nullable: true
+                    regime:
+                      type: string
+                      nullable: true
+                    public_url:
+                      type: string
+                    closes_at:
+                      type: string
+                      nullable: true
+                    updated_at:
+                      type: string
+                      nullable: true
+                  required:
+                  - id
+                  - external_id
+                  - title
+                  - status
+                  - open
+                  - public_url
+        '422':
+          description: status inválido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
   "/api/v1/companies/{company_id}/novidades":
     parameters:
     - name: company_id
@@ -4067,10 +4530,24 @@ paths:
           ORG_REQUIRED.'
         schema:
           type: string
+      - name: from
+        in: query
+        required: false
+        description: 'Início do período de "Vendas no balcão (MostraAi)" (AAAA-MM-DD;
+          padrão: dia 1 do mês)'
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: false
+        description: 'Fim do período de "Vendas no balcão (MostraAi)" (AAAA-MM-DD;
+          padrão: hoje)'
+        schema:
+          type: string
       responses:
         '200':
-          description: conversas esperando, entregas a confirmar, atrasos de hoje
-            e rascunhos
+          description: 'Vendas no balcão (MostraAi): só CLOSED do mês, sem contar
+            reaberta nem misturar com pedidos'
           content:
             application/json:
               schema:
@@ -4105,6 +4582,29 @@ paths:
                           type: integer
                   drafts:
                     type: integer
+                  counter_sales_mostra_ai:
+                    type: object
+                    description: '"Vendas no balcão (MostraAi)": comandas CLOSED no
+                      período (padrão: o mês corrente; query `from`/`to` AAAA-MM-DD).
+                      Separado dos pedidos do Dita; comanda reaberta não conta; sem
+                      MostraAi, zero.'
+                    properties:
+                      label:
+                        type: string
+                      count:
+                        type: integer
+                      total_cents:
+                        type: integer
+                      from:
+                        type: string
+                      to:
+                        type: string
+                    required:
+                    - label
+                    - count
+                    - total_cents
+                    - from
+                    - to
                 required:
                 - conversations_waiting
                 - deliveries_to_confirm
@@ -4112,6 +4612,7 @@ paths:
                 - reminder_cycles
                 - overdue_today
                 - drafts
+                - counter_sales_mostra_ai
   "/api/v1/companies/{company_id}/unanswered_questions":
     parameters:
     - name: company_id

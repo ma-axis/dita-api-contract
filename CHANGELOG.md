@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.2.0] - 2026-12-08
+
+Minor (F4): integrações cruzadas com MostraAi e Profyla. Aditivo; todas as rotas novas são de leitura e o atendente também lê.
+- **Vendas no balcão (MostraAi):** `GET /companies/{id}/external_sales` (filtros `from`, `to`, `status=CLOSED`, paginação; `totals { count, total_cents }`) e `GET …/external_sales/{id}` (com itens).
+  `GET /companies/{id}/summary` ganha `counter_sales_mostra_ai { label, count, total_cents, from, to }` e aceita `from`/`to`.
+- **Agendamentos do MostraAi:** `GET /companies/{id}/customers/{customer_id}/external_appointments`.
+- **Vagas do Profyla:** `GET /companies/{id}/job_openings` (`status`, `include_closed`).
+- **Cliente:** `GET …/customers/{id}` ganha `notes[]` (`id`, `body`, `source`, `created_at`); o export ganha `notes` e `appointments`.
+- Conferido a partir do `swagger.yaml` do `dita_core` (rswag, 0 falhas).
+
 ## [1.1.0] - 2026-12-08
 
 Minor (F3): catálogo compartilhado com o Core (produtos e categorias vêm do catálogo da conta Maaxis, compartilhado com o MostraAi). Aditivo.
