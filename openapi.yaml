@@ -4224,6 +4224,442 @@ paths:
                   type: string
                 email:
                   type: string
+    get:
+      summary: mostra o Pix mais recente do pedido, sincronizado com o axis-pay
+      tags:
+      - Pix
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Pix existente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  payable_type:
+                    type: string
+                    enum:
+                    - installment
+                    - order
+                  payable_id:
+                    type: integer
+                  status:
+                    type: string
+                    enum:
+                    - creating
+                    - pending
+                    - paid
+                    - canceled
+                    - expired
+                    - failed
+                    - refunded
+                    description: creating = ainda gerando no axis-pay (consulte de
+                      novo); pending = aguardando o pagamento
+                  payment_method:
+                    type: string
+                    enum:
+                    - pix
+                  amount_cents:
+                    type: integer
+                    description: Saldo devido (com juros) em centavos
+                  pix_copy_paste:
+                    type: string
+                    nullable: true
+                    description: Pix copia e cola; só enquanto pending
+                  pix_qr_base64:
+                    type: string
+                    nullable: true
+                    description: QR em PNG base64, buscado no axis-pay na hora (não
+                      é guardado no Dita)
+                  expires_at:
+                    type: string
+                    nullable: true
+                  paid_at:
+                    type: string
+                    nullable: true
+                  paid_amount_cents:
+                    type: integer
+                    nullable: true
+                  refunded_amount_cents:
+                    type: integer
+                  needs_attention:
+                    type: boolean
+                    description: 'O dono precisa olhar (estorno, pagamento em duplicidade...):
+                      a baixa nunca é desfeita sozinha'
+                  review_reason:
+                    type: string
+                    nullable: true
+                    enum:
+                    - refunded
+                    - partially_refunded
+                    - duplicate_payment
+                    - payable_canceled
+                    - amount_mismatch
+                    - disputed
+                    -
+                  last_synced_at:
+                    type: string
+                    nullable: true
+                  last_sent_at:
+                    type: string
+                    nullable: true
+                  sent_count:
+                    type: integer
+                  created_at:
+                    type: string
+                  processing:
+                    type: boolean
+                    description: Só nas respostas de gerar/consultar
+                required:
+                - id
+                - payable_type
+                - payable_id
+                - status
+                - amount_cents
+                - expires_at
+                - needs_attention
+        '404':
+          description: nunca houve Pix
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                  feature:
+                    type: string
+                  limit:
+                    type: integer
+                  current:
+                    type: integer
+                required:
+                - error
+                - code
+    delete:
+      summary: cancela o Pix em aberto do pedido no axis-pay (administrador)
+      tags:
+      - Pix
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: cancelado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  payable_type:
+                    type: string
+                    enum:
+                    - installment
+                    - order
+                  payable_id:
+                    type: integer
+                  status:
+                    type: string
+                    enum:
+                    - creating
+                    - pending
+                    - paid
+                    - canceled
+                    - expired
+                    - failed
+                    - refunded
+                    description: creating = ainda gerando no axis-pay (consulte de
+                      novo); pending = aguardando o pagamento
+                  payment_method:
+                    type: string
+                    enum:
+                    - pix
+                  amount_cents:
+                    type: integer
+                    description: Saldo devido (com juros) em centavos
+                  pix_copy_paste:
+                    type: string
+                    nullable: true
+                    description: Pix copia e cola; só enquanto pending
+                  pix_qr_base64:
+                    type: string
+                    nullable: true
+                    description: QR em PNG base64, buscado no axis-pay na hora (não
+                      é guardado no Dita)
+                  expires_at:
+                    type: string
+                    nullable: true
+                  paid_at:
+                    type: string
+                    nullable: true
+                  paid_amount_cents:
+                    type: integer
+                    nullable: true
+                  refunded_amount_cents:
+                    type: integer
+                  needs_attention:
+                    type: boolean
+                    description: 'O dono precisa olhar (estorno, pagamento em duplicidade...):
+                      a baixa nunca é desfeita sozinha'
+                  review_reason:
+                    type: string
+                    nullable: true
+                    enum:
+                    - refunded
+                    - partially_refunded
+                    - duplicate_payment
+                    - payable_canceled
+                    - amount_mismatch
+                    - disputed
+                    -
+                  last_synced_at:
+                    type: string
+                    nullable: true
+                  last_sent_at:
+                    type: string
+                    nullable: true
+                  sent_count:
+                    type: integer
+                  created_at:
+                    type: string
+                  processing:
+                    type: boolean
+                    description: Só nas respostas de gerar/consultar
+                required:
+                - id
+                - payable_type
+                - payable_id
+                - status
+                - amount_cents
+                - expires_at
+                - needs_attention
+        '403':
+          description: atendente não cancela
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                  feature:
+                    type: string
+                  limit:
+                    type: integer
+                  current:
+                    type: integer
+                required:
+                - error
+                - code
+        '409':
+          description: não há Pix em aberto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                  feature:
+                    type: string
+                  limit:
+                    type: integer
+                  current:
+                    type: integer
+                required:
+                - error
+                - code
+  "/api/v1/companies/{company_id}/orders/{order_id}/pix/send":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    post:
+      summary: envia o Pix do pedido pelo WhatsApp (atendente ou administrador)
+      tags:
+      - Pix
+      description: 'Igual ao envio do Pix da parcela: uma mensagem com o valor e,
+        SEPARADA, o copia-e-cola. Cobrança pedida pelo atendente (transacional).'
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '202':
+          description: mensagens enfileiradas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversation_id:
+                    type: integer
+                  message_ids:
+                    type: array
+                    items:
+                      type: integer
+                  charge:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      payable_type:
+                        type: string
+                        enum:
+                        - installment
+                        - order
+                      payable_id:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                        - creating
+                        - pending
+                        - paid
+                        - canceled
+                        - expired
+                        - failed
+                        - refunded
+                        description: creating = ainda gerando no axis-pay (consulte
+                          de novo); pending = aguardando o pagamento
+                      payment_method:
+                        type: string
+                        enum:
+                        - pix
+                      amount_cents:
+                        type: integer
+                        description: Saldo devido (com juros) em centavos
+                      pix_copy_paste:
+                        type: string
+                        nullable: true
+                        description: Pix copia e cola; só enquanto pending
+                      pix_qr_base64:
+                        type: string
+                        nullable: true
+                        description: QR em PNG base64, buscado no axis-pay na hora
+                          (não é guardado no Dita)
+                      expires_at:
+                        type: string
+                        nullable: true
+                      paid_at:
+                        type: string
+                        nullable: true
+                      paid_amount_cents:
+                        type: integer
+                        nullable: true
+                      refunded_amount_cents:
+                        type: integer
+                      needs_attention:
+                        type: boolean
+                        description: 'O dono precisa olhar (estorno, pagamento em
+                          duplicidade...): a baixa nunca é desfeita sozinha'
+                      review_reason:
+                        type: string
+                        nullable: true
+                        enum:
+                        - refunded
+                        - partially_refunded
+                        - duplicate_payment
+                        - payable_canceled
+                        - amount_mismatch
+                        - disputed
+                        -
+                      last_synced_at:
+                        type: string
+                        nullable: true
+                      last_sent_at:
+                        type: string
+                        nullable: true
+                      sent_count:
+                        type: integer
+                      created_at:
+                        type: string
+                      processing:
+                        type: boolean
+                        description: Só nas respostas de gerar/consultar
+                    required:
+                    - id
+                    - payable_type
+                    - payable_id
+                    - status
+                    - amount_cents
+                    - expires_at
+                    - needs_attention
+                required:
+                - conversation_id
+                - message_ids
+                - charge
+        '409':
+          description: ainda não há Pix em aberto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                  feature:
+                    type: string
+                  limit:
+                    type: integer
+                  current:
+                    type: integer
+                required:
+                - error
+                - code
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                conversation_id:
+                  type: integer
   "/api/v1/companies/{company_id}/recurring_charges":
     parameters:
     - name: company_id

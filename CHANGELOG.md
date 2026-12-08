@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.3.1] - 2026-12-09
+
+Patch: o `openapi.yaml` passa a descrever `GET` e `DELETE /companies/{id}/orders/{order_id}/pix` e `POST …/orders/{order_id}/pix/send` (já existiam no servidor; a 1.3.0 só trazia o `POST`).
+`dita_web` e `dita_mobile` chamavam essas três à mão e podem trocar pelo cliente gerado.
+
 ## [1.3.0] - 2026-12-09
 
 Minor (F5): recebimentos pelo Mercado Pago da própria empresa (Pix de parcela e pedido, link de pagamento). Aditivo.
