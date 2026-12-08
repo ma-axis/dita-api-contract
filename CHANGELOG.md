@@ -4,6 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.3.0] - 2026-12-09
+
+Minor (F5): recebimentos pelo Mercado Pago da própria empresa (Pix de parcela e pedido, link de pagamento). Aditivo.
+- **Pix:** `GET|POST|DELETE /companies/{id}/installments/{installment_id}/pix` e `POST …/pix/send`; o mesmo para `/orders/{order_id}/pix`.
+  Corpo `PixCharge` (`status`: `creating|pending|paid|canceled|expired|failed|refunded`, `pix_copy_paste`, `pix_qr_base64`, `expires_at`, `paid_at`, `needs_attention`, `review_reason`…).
+  `POST` aceita `{ document?, email? }` (201 criou, 200 reaproveitou); `DELETE` só administrador; `send` devolve 202.
+- **Link de pagamento:** `GET|POST /companies/{id}/payment_links`, `GET …/{id}` (consulta o Core), `POST …/{id}/send` (só administrador cria).
+- **Estado:** `Company` e `/me` ganham `payments { status, methods, enabled, links_enabled }`; `plan_features` ganha `payments_links`; `settings.notifications.payments_push`; `summary.pix_received`.
+- **Erros:** `PLAN_LIMIT` com `feature = dita.payments` ou `payments.links`; 409 `ALREADY_PAID`, `NOT_PAYABLE`, `CHARGE_IN_PROGRESS`, `PIX_IN_PROGRESS`, `PIX_NOT_READY`, `NOT_OPEN`,
+  `PAYMENTS_NOT_ACTIVE`, `LINK_NOT_ACTIVE`; 422 `PAYER_DOCUMENT_REQUIRED`, `PAYER_DOCUMENT_INVALID`, `PAYER_EMAIL_REQUIRED`, `PAYER_DATA_INCOMPLETE`, `AMOUNT_OUT_OF_RANGE`,
+  `PIX_REFUSED`, `NOT_REACHABLE`, `CONVERSATION_MISMATCH`, `CONVERSATION_REQUIRED`, `NO_ACTING_USER`; 503 `PAYMENTS_UNAVAILABLE`.
+- `POST /webhooks/axis-pay` existe no servidor mas é só do axis-pay (não é consumido pelos apps).
+- Conferido a partir do `swagger.yaml` do `dita_core` (rswag, 0 falhas).
+
 ## [1.2.1] - 2026-12-08
 
 Patch: o schema de `GET /companies/{id}/customers/{id}` passa a declarar `notes[] { id, body, source, created_at }` (já documentado na 1.2.0, mas ausente do `openapi.yaml`).
