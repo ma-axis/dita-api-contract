@@ -4,6 +4,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/). Versionament
 **major** = rota removida ou campo obrigatório mudou de forma incompatível; **minor** = rota ou
 campo novo (aditivo); **patch** = descrição/exemplo/correção sem mudar formato.
 
+## [1.1.0] - 2026-12-08
+
+Minor (F3): catálogo compartilhado com o Core (produtos e categorias vêm do catálogo da conta Maaxis, compartilhado com o MostraAi). Aditivo.
+- **Novas rotas:** `GET/POST /companies/{id}/catalog_categories`, `PATCH/DELETE /companies/{id}/catalog_categories/{id}` (escrita só para administrador; `DELETE` arquiva).
+- **`Product`:** ganha `kind`, `category_id`, `track_stock`, `stock_quantity` (texto decimal, saldo do Core), `unit`, `sold_out_until`, `duration_minutes`,
+  `is_schedulable`, `sort_order`, `core_product_id`, `core_version`; `status` ganha `archived` e `source` ganha `core`.
+- **Comportamento:** `DELETE /products/{id}` agora **arquiva** (204); `GET /products` esconde arquivados (use `include_archived=true` ou `status=archived`);
+  `POST /imports/commit` devolve `rejected[]` por item e `403 PLAN_LIMIT` quando nada entrou por limite do plano.
+- **Erros:** `PLAN_LIMIT` com `feature` `catalog.max_products`, `catalog.max_categories` ou `catalog.stock`; `MAAXIS_UNAVAILABLE` (503) quando o Core está fora (nada é gravado).
+- **Atendente:** só administrador escreve produto e categoria (o Core confere o papel).
+- Conferido a partir do `swagger.yaml` do `dita_core` (rswag, 0 falhas).
+
 ## [1.0.0] - 2026-12-07
 
 **Major (F2c): o Dita passa a usar a conta Maaxis (login único).** Mudança incompatível para `dita_web` e `dita_mobile`.

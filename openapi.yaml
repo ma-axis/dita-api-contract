@@ -7,6 +7,255 @@ info:
     swagger/v1/swagger.yaml à mão, ele é sobrescrito por `bundle exec rspec` (ver
     spec/requests/).
 paths:
+  "/api/v1/companies/{company_id}/catalog_categories":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: lista as categorias do catálogo (projeção do Core)
+      tags:
+      - Catálogo
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      - name: include_archived
+        in: query
+        required: false
+        description: Inclui as arquivadas
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: com include_archived traz as arquivadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    core_category_id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    sort_order:
+                      type: integer
+                    status:
+                      type: string
+                      enum:
+                      - active
+                      - paused
+                      - archived
+                    products_count:
+                      type: integer
+                  required:
+                  - id
+                  - core_category_id
+                  - name
+                  - status
+    post:
+      summary: cria categoria no Core
+      tags:
+      - Catálogo
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '201':
+          description: criada no Core e aplicada na projeção
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  core_category_id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  sort_order:
+                    type: integer
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - paused
+                    - archived
+                  products_count:
+                    type: integer
+                required:
+                - id
+                - core_category_id
+                - name
+                - status
+        '403':
+          description: limite de categorias do plano (PLAN_LIMIT, verdade do Core)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    enum:
+                    - PLAN_LIMIT
+                  feature:
+                    type: string
+                    description: catalog.max_products, catalog.max_categories ou catalog.stock
+                  limit:
+                    nullable: true
+                  current:
+                    type: integer
+                    nullable: true
+                required:
+                - error
+                - code
+                - feature
+        '422':
+          description: nome inválido recusado pelo Core
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                required:
+                - error
+                - code
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                sort_order:
+                  type: integer
+              required:
+              - name
+  "/api/v1/companies/{company_id}/catalog_categories/{id}":
+    parameters:
+    - name: company_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: edita categoria no Core
+      tags:
+      - Catálogo
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: renomeia e reordena
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  core_category_id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  sort_order:
+                    type: integer
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - paused
+                    - archived
+                  products_count:
+                    type: integer
+                required:
+                - id
+                - core_category_id
+                - name
+                - status
+        '404':
+          description: categoria de outra empresa
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                sort_order:
+                  type: integer
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - paused
+                  description: active/paused; devolve uma arquivada à vida
+    delete:
+      summary: arquiva categoria (o Core nunca apaga)
+      tags:
+      - Catálogo
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: X-Org-Id
+        in: header
+        required: false
+        description: 'Id (uuid) da organização no Maaxis Core: a empresa ativa. Opcional
+          se a pessoa só tem uma empresa; com mais de uma, sem ele a resposta é 400
+          ORG_REQUIRED.'
+        schema:
+          type: string
+      responses:
+        '204':
+          description: arquivada; os produtos dela ficam sem categoria
   "/api/v1/companies/{company_id}/contract_templates":
     parameters:
     - name: company_id
@@ -6660,6 +6909,23 @@ paths:
           ORG_REQUIRED.'
         schema:
           type: string
+      - name: status
+        in: query
+        required: false
+        enum:
+        - active
+        - draft
+        - archived
+        description: "Filtra por situação; sem filtro, arquivados não aparecem:\n
+          * `active` \n * `draft` \n * `archived` \n "
+        schema:
+          type: string
+      - name: include_archived
+        in: query
+        required: false
+        description: Inclui os arquivados
+        schema:
+          type: boolean
       responses:
         '200':
           description: lista o catálogo da empresa
@@ -6712,6 +6978,56 @@ paths:
                       nullable: true
                     metadata:
                       nullable: true
+                    status:
+                      type: string
+                      enum:
+                      - active
+                      - draft
+                      - archived
+                      description: 'archived = arquivado no Core (DELETE arquiva):
+                        some do atendimento e das vitrines'
+                    unit:
+                      type: string
+                    sold_out_until:
+                      type: string
+                      nullable: true
+                    stock_quantity:
+                      type: string
+                      nullable: true
+                      description: Saldo do Core (projeção), decimal com 3 casas;
+                        só vale com track_stock
+                    track_stock:
+                      type: boolean
+                    kind:
+                      type: string
+                      enum:
+                      - product
+                      - service
+                    duration_minutes:
+                      type: integer
+                      nullable: true
+                    is_schedulable:
+                      type: boolean
+                    sort_order:
+                      type: integer
+                    category_id:
+                      type: integer
+                      nullable: true
+                      description: id local de catalog_categories
+                    core_product_id:
+                      type: string
+                      format: uuid
+                      nullable: true
+                      description: id do produto no catálogo do Core
+                    core_version:
+                      type: integer
+                    source:
+                      type: string
+                      enum:
+                      - manual
+                      - kit
+                      - import
+                      - core
                     created_at:
                       type: string
                     updated_at:
@@ -6737,7 +7053,8 @@ paths:
           type: string
       responses:
         '201':
-          description: cria com sucesso
+          description: cria com sucesso (campos base vão ao catálogo do Core; core_product_id
+            volta preenchido)
           content:
             application/json:
               schema:
@@ -6785,6 +7102,56 @@ paths:
                     nullable: true
                   metadata:
                     nullable: true
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - draft
+                    - archived
+                    description: 'archived = arquivado no Core (DELETE arquiva): some
+                      do atendimento e das vitrines'
+                  unit:
+                    type: string
+                  sold_out_until:
+                    type: string
+                    nullable: true
+                  stock_quantity:
+                    type: string
+                    nullable: true
+                    description: Saldo do Core (projeção), decimal com 3 casas; só
+                      vale com track_stock
+                  track_stock:
+                    type: boolean
+                  kind:
+                    type: string
+                    enum:
+                    - product
+                    - service
+                  duration_minutes:
+                    type: integer
+                    nullable: true
+                  is_schedulable:
+                    type: boolean
+                  sort_order:
+                    type: integer
+                  category_id:
+                    type: integer
+                    nullable: true
+                    description: id local de catalog_categories
+                  core_product_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: id do produto no catálogo do Core
+                  core_version:
+                    type: integer
+                  source:
+                    type: string
+                    enum:
+                    - manual
+                    - kit
+                    - import
+                    - core
                   created_at:
                     type: string
                   updated_at:
@@ -6793,6 +7160,45 @@ paths:
                 - id
                 - created_at
                 - updated_at
+        '403':
+          description: limite do plano no Core (catalog.max_products ou catalog.stock)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    enum:
+                    - PLAN_LIMIT
+                  feature:
+                    type: string
+                    description: catalog.max_products, catalog.max_categories ou catalog.stock
+                  limit:
+                    nullable: true
+                  current:
+                    type: integer
+                    nullable: true
+                required:
+                - error
+                - code
+                - feature
+        '503':
+          description: Core indisponível (MAAXIS_UNAVAILABLE); nada é criado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                required:
+                - error
+                - code
       requestBody:
         content:
           application/json:
@@ -6809,6 +7215,50 @@ paths:
                   type: string
                 active:
                   type: boolean
+                unit:
+                  type: string
+                price_mode:
+                  type: string
+                  enum:
+                  - fixed
+                  - quote
+                price_from:
+                  type: number
+                  description: 'Com price_mode quote: "a partir de". Com fixed igual
+                    ao price: marca FROM no Core'
+                sold_out:
+                  type: boolean
+                  description: '"Acabou hoje" (soldOutUntil = amanhã no Core)'
+                kind:
+                  type: string
+                  enum:
+                  - product
+                  - service
+                category_id:
+                  type: integer
+                  nullable: true
+                  description: id local de catalog_categories; vazio tira a categoria
+                track_stock:
+                  type: boolean
+                stock_quantity:
+                  type: string
+                  nullable: true
+                  description: Leva o saldo ao valor por um ajuste no Core (liga track_stock);
+                    vazio desliga. Exige catalog.stock
+                duration_minutes:
+                  type: integer
+                  nullable: true
+                is_schedulable:
+                  type: boolean
+                sort_order:
+                  type: integer
+                product_type_id:
+                  type: integer
+                  nullable: true
+                aliases:
+                  type: array
+                  items:
+                    type: string
               required:
               - name
               - price
@@ -6889,6 +7339,56 @@ paths:
                     nullable: true
                   metadata:
                     nullable: true
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - draft
+                    - archived
+                    description: 'archived = arquivado no Core (DELETE arquiva): some
+                      do atendimento e das vitrines'
+                  unit:
+                    type: string
+                  sold_out_until:
+                    type: string
+                    nullable: true
+                  stock_quantity:
+                    type: string
+                    nullable: true
+                    description: Saldo do Core (projeção), decimal com 3 casas; só
+                      vale com track_stock
+                  track_stock:
+                    type: boolean
+                  kind:
+                    type: string
+                    enum:
+                    - product
+                    - service
+                  duration_minutes:
+                    type: integer
+                    nullable: true
+                  is_schedulable:
+                    type: boolean
+                  sort_order:
+                    type: integer
+                  category_id:
+                    type: integer
+                    nullable: true
+                    description: id local de catalog_categories
+                  core_product_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: id do produto no catálogo do Core
+                  core_version:
+                    type: integer
+                  source:
+                    type: string
+                    enum:
+                    - manual
+                    - kit
+                    - import
+                    - core
                   created_at:
                     type: string
                   updated_at:
@@ -6997,6 +7497,56 @@ paths:
                     nullable: true
                   metadata:
                     nullable: true
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - draft
+                    - archived
+                    description: 'archived = arquivado no Core (DELETE arquiva): some
+                      do atendimento e das vitrines'
+                  unit:
+                    type: string
+                  sold_out_until:
+                    type: string
+                    nullable: true
+                  stock_quantity:
+                    type: string
+                    nullable: true
+                    description: Saldo do Core (projeção), decimal com 3 casas; só
+                      vale com track_stock
+                  track_stock:
+                    type: boolean
+                  kind:
+                    type: string
+                    enum:
+                    - product
+                    - service
+                  duration_minutes:
+                    type: integer
+                    nullable: true
+                  is_schedulable:
+                    type: boolean
+                  sort_order:
+                    type: integer
+                  category_id:
+                    type: integer
+                    nullable: true
+                    description: id local de catalog_categories
+                  core_product_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: id do produto no catálogo do Core
+                  core_version:
+                    type: integer
+                  source:
+                    type: string
+                    enum:
+                    - manual
+                    - kit
+                    - import
+                    - core
                   created_at:
                     type: string
                   updated_at:
@@ -7021,8 +7571,52 @@ paths:
                   type: string
                 active:
                   type: boolean
+                unit:
+                  type: string
+                price_mode:
+                  type: string
+                  enum:
+                  - fixed
+                  - quote
+                price_from:
+                  type: number
+                  description: 'Com price_mode quote: "a partir de". Com fixed igual
+                    ao price: marca FROM no Core'
+                sold_out:
+                  type: boolean
+                  description: '"Acabou hoje" (soldOutUntil = amanhã no Core)'
+                kind:
+                  type: string
+                  enum:
+                  - product
+                  - service
+                category_id:
+                  type: integer
+                  nullable: true
+                  description: id local de catalog_categories; vazio tira a categoria
+                track_stock:
+                  type: boolean
+                stock_quantity:
+                  type: string
+                  nullable: true
+                  description: Leva o saldo ao valor por um ajuste no Core (liga track_stock);
+                    vazio desliga. Exige catalog.stock
+                duration_minutes:
+                  type: integer
+                  nullable: true
+                is_schedulable:
+                  type: boolean
+                sort_order:
+                  type: integer
+                product_type_id:
+                  type: integer
+                  nullable: true
+                aliases:
+                  type: array
+                  items:
+                    type: string
     delete:
-      summary: remove produto
+      summary: arquiva produto (o Core nunca apaga)
       tags:
       - Products
       security:
@@ -7038,7 +7632,7 @@ paths:
           type: string
       responses:
         '204':
-          description: remove com sucesso
+          description: arquiva com sucesso
   "/api/v1/companies/{company_id}/presets":
     parameters:
     - name: company_id
@@ -7257,7 +7851,80 @@ paths:
           type: string
       responses:
         '201':
-          description: cria os produtos
+          description: cria os produtos (em lote no Core); itens recusados voltam
+            em rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created:
+                    type: integer
+                  updated:
+                    type: integer
+                  drafts:
+                    type: integer
+                  skipped:
+                    type: integer
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          nullable: true
+                        code:
+                          type: string
+                          enum:
+                          - PLAN_LIMIT
+                          - VALIDATION_ERROR
+                        message:
+                          type: string
+                          nullable: true
+                        feature:
+                          type: string
+                        limit:
+                          nullable: true
+                        current:
+                          type: integer
+                        errors:
+                          type: array
+                          items:
+                            type: object
+                      required:
+                      - code
+                required:
+                - created
+                - updated
+                - drafts
+                - skipped
+                - rejected
+        '403':
+          description: nada entrou por limite do plano (catalog.max_products)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    enum:
+                    - PLAN_LIMIT
+                  feature:
+                    type: string
+                    description: catalog.max_products, catalog.max_categories ou catalog.stock
+                  limit:
+                    nullable: true
+                  current:
+                    type: integer
+                    nullable: true
+                required:
+                - error
+                - code
+                - feature
       requestBody:
         content:
           application/json:
@@ -7347,6 +8014,56 @@ paths:
                     nullable: true
                   metadata:
                     nullable: true
+                  status:
+                    type: string
+                    enum:
+                    - active
+                    - draft
+                    - archived
+                    description: 'archived = arquivado no Core (DELETE arquiva): some
+                      do atendimento e das vitrines'
+                  unit:
+                    type: string
+                  sold_out_until:
+                    type: string
+                    nullable: true
+                  stock_quantity:
+                    type: string
+                    nullable: true
+                    description: Saldo do Core (projeção), decimal com 3 casas; só
+                      vale com track_stock
+                  track_stock:
+                    type: boolean
+                  kind:
+                    type: string
+                    enum:
+                    - product
+                    - service
+                  duration_minutes:
+                    type: integer
+                    nullable: true
+                  is_schedulable:
+                    type: boolean
+                  sort_order:
+                    type: integer
+                  category_id:
+                    type: integer
+                    nullable: true
+                    description: id local de catalog_categories
+                  core_product_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: id do produto no catálogo do Core
+                  core_version:
+                    type: integer
+                  source:
+                    type: string
+                    enum:
+                    - manual
+                    - kit
+                    - import
+                    - core
                   created_at:
                     type: string
                   updated_at:
@@ -7441,6 +8158,56 @@ paths:
                       nullable: true
                     metadata:
                       nullable: true
+                    status:
+                      type: string
+                      enum:
+                      - active
+                      - draft
+                      - archived
+                      description: 'archived = arquivado no Core (DELETE arquiva):
+                        some do atendimento e das vitrines'
+                    unit:
+                      type: string
+                    sold_out_until:
+                      type: string
+                      nullable: true
+                    stock_quantity:
+                      type: string
+                      nullable: true
+                      description: Saldo do Core (projeção), decimal com 3 casas;
+                        só vale com track_stock
+                    track_stock:
+                      type: boolean
+                    kind:
+                      type: string
+                      enum:
+                      - product
+                      - service
+                    duration_minutes:
+                      type: integer
+                      nullable: true
+                    is_schedulable:
+                      type: boolean
+                    sort_order:
+                      type: integer
+                    category_id:
+                      type: integer
+                      nullable: true
+                      description: id local de catalog_categories
+                    core_product_id:
+                      type: string
+                      format: uuid
+                      nullable: true
+                      description: id do produto no catálogo do Core
+                    core_version:
+                      type: integer
+                    source:
+                      type: string
+                      enum:
+                      - manual
+                      - kit
+                      - import
+                      - core
                     created_at:
                       type: string
                     updated_at:
